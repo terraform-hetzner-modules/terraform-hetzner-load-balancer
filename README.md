@@ -37,6 +37,7 @@ editing settings. Empty maps create no child resources. Values such as server ID
 may be computed, while map keys must be known during planning. The `services` and `targets` outputs
 return complete resource attributes using those same keys.
 
+Changing the protocol or listening port can replace a service. Changing a selector can replace a target.
 Services expose protocol, listening and destination ports, proxy protocol, all HTTP settings, and nested
 health checks. Optional values delegate to provider defaults. TCP services require explicit ports and
 cannot use HTTP settings. HTTP health checks, including HTTPS checks, can configure domain, path,
@@ -63,7 +64,7 @@ the balancer; review the plan before applying changes.
 The optional `network` object manages a private network attachment. Provide exactly one of `network_id`
 or `subnet_id`; prefer `subnet_id` so Terraform waits for the subnet to exist. You can select the private
 `ip` and set `enable_public_interface = false` for private access. Keep the object present when its IDs
-are computed. Omitting it creates no network attachment.
+are computed. Omitting it creates no network attachment. Changing the network or private IP can replace the attachment.
 
 For [private targets](docs/ARCHITECTURE.md#private-targets), order backend attachments explicitly.
 The [full example](examples/full) shows explicit dependency ordering.
@@ -132,8 +133,8 @@ may reflect its last refresh before the separate attachment was created. Conveni
 
 ## Contributing
 
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for local checks and contribution guidelines, and
-[UPGRADING.md](docs/UPGRADING.md) for compatibility and live acceptance checks.
+Read the [upgrade guide](docs/UPGRADING.md) before changing versions.
+See the [contribution guide](docs/CONTRIBUTING.md#development-checks) for development checks and live acceptance.
 The [architecture guide](docs/ARCHITECTURE.md) explains resource ownership and omissions.
 The [generated schema report](docs/SCHEMA.md) lists the provider fields.
 

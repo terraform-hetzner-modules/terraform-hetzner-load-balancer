@@ -1,53 +1,35 @@
-# Maintenance and upgrade guide
+# Upgrading `terraform-hetzner-load-balancer`
 
-This module starts with Terraform >= 1.7 and `hetznercloud/hcloud ~> 1.70`.
-The test matrix covers Terraform 1.7.5/1.16.6 and OpenTofu 1.8.8/1.13.1.
-These are module compatibility tests; older engines are not necessarily in the provider's own supported test matrix.
+This module requires Terraform or OpenTofu `>= 1.7` and `hetznercloud/hcloud ~> 1.70`.
 
-## Before upgrading
+## Before you upgrade
 
-Back up your root configuration's state and commit its dependency lock file. Update the module version,
-run `terraform init -upgrade` (or `tofu init -upgrade`), and review the plan before applying it.
-Child module lock files do not constrain a consuming root configuration.
-Keep caller-supplied map keys stable to retain resource addresses.
-Unknown object properties may be discarded by Terraform's object conversion; check input property names.
+1. Back up the state of the root configuration that calls the module.
+2. Commit its `.terraform.lock.hcl`. A child module's lock file does not constrain the root.
+3. Change the module version in the root configuration.
+4. Run `terraform init -upgrade` or `tofu init -upgrade`.
+5. Run `terraform plan` or `tofu plan`. Review the plan and the lock file changes before applying anything.
 
-Document changes to requirements, inputs, defaults, outputs and resource addresses.
-Release incompatible changes in a new major version. Provide `moved` blocks or migration instructions when addresses change.
+Check property names against the [documented inputs](../README.md#inputs). Terraform can silently discard
+unknown properties when converting a value to an object.
 
-## Checks
+Keep service and target keys stable. To rename a key, use a `moved` block in the calling root or explicitly
+move its state. Check for [service and target replacements](../README.md#services-and-targets).
 
-CI discovers configurations and test suites from tracked files. Stage new files before checking discovery.
+No release has required a migration so far. The upgrade and import steps have not been tested in a live Hetzner project.
 
-Run `terraform init -backend=false`, `terraform validate`, and `terraform test` (or equivalent `tofu`
-commands). Initialize and validate each example and `tests/setup/` separately. Tests use mock providers;
-no cloud credentials are needed and no real infrastructure is created.
-Before release, check creation, a second no-change plan, updates, and teardown in a disposable Hetzner
-project. Mocks do not verify live API behavior, quotas, or capacity.
+## Taking over existing resources
 
-## Provider coverage maintenance
+Match the existing configuration first. Import the balancer and its children separately.
+For a module call named `lb`, use the addresses below in order. Substitute the actual map keys and IDs.
 
-Formr generates the [schema report](SCHEMA.md). With the module initialized,
-run `formr schema . -o docs/SCHEMA.md` and `formr check . --report docs/SCHEMA.md`.
-Use the same engine and provider selections recorded in the report's provenance.
-The default policy checks inventory completeness and unresolved analysis. Strict interface coverage
-and exception annotations are not yet implemented, so a passing check does not approve omitted fields.
-Provider configuration belongs in the consuming root configuration; IDs and other computed attributes
-are provider-managed rather than creation inputs.
+| Address                                                           | Import ID                             |
+| ----------------------------------------------------------------- | ------------------------------------- |
+| `module.lb.hcloud_load_balancer.current`                          | Balancer ID                           |
+| `module.lb.hcloud_load_balancer_network.current[0]` if configured | `<balancer_id>-<network_id>`          |
+| `module.lb.hcloud_load_balancer_service.current["<key>"]`         | `<balancer_id>__<listen_port>`        |
+| `module.lb.hcloud_load_balancer_target.current["<key>"]`          | `<balancer_id>__<type>__<identifier>` |
 
-Regenerate README inputs/outputs with `terraform-docs -c .github/linters/.terraform-docs.yml .`.
-
-## Upgrading services, targets and networking
-
-Keep service and target map keys stable. A key rename changes a Terraform resource address; use a moved
-block in the consuming configuration or a deliberate state migration when renaming existing entries.
-Changing a service's protocol or listening port can replace the service; target selector changes can
-replace targets. Network selection and private IP changes can replace the attachment.
-
-Use the `network` output to observe the separately managed attachment, and `targets` for target state.
-For adoption, import each child into its module resource address using the provider's documented ID format.
-Review resulting plans before applying them; the module does not automatically migrate externally managed resources.
-
-Live testing should cover HTTP and HTTPS health, certificate changes, TCP passthrough, private target
-ordering, public-interface changes, a second no-change plan, child-resource removal, and teardown.
-Mocks cannot verify routing, target eligibility, certificate validity, or service health.
+For each target, use the server ID, label selector or IP address matching its type.
+Check the plan and the `network` and `targets` outputs. The module cannot transfer ownership automatically.
+Stop if the plan replaces services, loses targets or disconnects the network.

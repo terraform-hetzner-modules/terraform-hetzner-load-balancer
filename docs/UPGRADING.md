@@ -37,13 +37,7 @@ are provider-managed rather than creation inputs.
 
 Regenerate README inputs/outputs with `terraform-docs -c .github/linters/.terraform-docs.yml .`.
 
-## Load Balancer resource coverage
-
-This module manages `hcloud_load_balancer`, `hcloud_load_balancer_service`, `hcloud_load_balancer_target`,
-and `hcloud_load_balancer_network`. The child resources derive their parent ID from the managed balancer.
-All supported input fields, including nested HTTP and health checks, are exposed. SDK `id` attributes are
-provider-managed, not creation inputs. The deprecated inline `target` block is intentionally omitted
-in favor of the dedicated target resource, including for private IP selection.
+## Upgrading services, targets and networking
 
 Keep service and target map keys stable. A key rename changes a Terraform resource address; use a moved
 block in the consuming configuration or a deliberate state migration when renaming existing entries.
@@ -51,7 +45,6 @@ Changing a service's protocol or listening port can replace the service; target 
 replace targets. Network selection and private IP changes can replace the attachment.
 
 Use the `network` output to observe the separately managed attachment, and `targets` for target state.
-Do not mix these resources with separate owners of the same services, targets, or network attachment.
 For adoption, import each child into its module resource address using the provider's documented ID format.
 Review resulting plans before applying them; the module does not automatically migrate externally managed resources.
 

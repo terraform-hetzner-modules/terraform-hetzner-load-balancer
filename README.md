@@ -51,8 +51,6 @@ for protocol-specific behavior and limits.
 
 Each target supplies a type and exactly its matching `server_id`, `label_selector`, or `ip`.
 Server and selector targets may enable `use_private_ip`; IP targets must omit that field, even when false.
-The deprecated inline target block is intentionally excluded. Use the dedicated target resources managed
-by this module and avoid managing the same targets outside it.
 
 ## Networking and placement
 
@@ -67,13 +65,11 @@ or `subnet_id`; prefer `subnet_id` so Terraform waits for the subnet to exist. Y
 `ip` and set `enable_public_interface = false` for private access. Keep the object present when its IDs
 are computed. Omitting it creates no network attachment.
 
-Targets wait for the managed network attachment before they are added. Ensure private backend servers
-also finish joining that network before they are selected; label selectors do not establish Terraform
-dependencies on the servers they match. The [full example](examples/full) shows explicit dependency ordering.
+For [private targets](docs/ARCHITECTURE.md#private-targets), order backend attachments explicitly.
+The [full example](examples/full) shows explicit dependency ordering.
 See [Hetzner's target requirements](https://docs.hetzner.com/networking/load-balancers/faq/) for eligible
 backends and private networking constraints.
 
-The `load_balancer` output includes supported balancer attributes, excluding deprecated inline targets.
 Use the `network` output for managed attachment state; the balancer's own `network_id` and `network_ip`
 may reflect its last refresh before the separate attachment was created. Convenience outputs expose
 `id`, `name`, public addresses, and Primary IP IDs.
@@ -137,8 +133,9 @@ may reflect its last refresh before the separate attachment was created. Conveni
 ## Contributing
 
 See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for local checks and contribution guidelines, and
-[UPGRADING.md](docs/UPGRADING.md) for compatibility and live acceptance checks. The generated
-[schema report](docs/SCHEMA.md) documents provider coverage and intentional omissions.
+[UPGRADING.md](docs/UPGRADING.md) for compatibility and live acceptance checks.
+The [architecture guide](docs/ARCHITECTURE.md) explains resource ownership and omissions.
+The [generated schema report](docs/SCHEMA.md) lists the provider fields.
 
 ## Authors
 
